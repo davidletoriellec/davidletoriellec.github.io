@@ -1,8 +1,10 @@
 ## v3.15.0
+- **Poignées de redimensionnement** : le volet de code (Micronio One) s'élargit en tirant son bord gauche, et on règle la hauteur code / moniteur série avec la barre entre les deux (double-clic = valeurs par défaut, réglages mémorisés). La fenêtre de l'éditeur ladder se redimensionne par son coin bas-droit, et la zone du programme texte généré par son bord bas.
 - Écrans LCD **16×2** et **16×4** en version **I2C (4 fils : GND, VCC, SDA, SCL)**, dans « Capteurs » (à côté du module 4 relais). SDA se câble sur A4, SCL sur A5 du Micronio One ; adresse I2C réglable (0x27 / 0x3F).
 - Le programme de la carte comprend `LiquidCrystal_I2C lcd(0x27, 16, 2);` et `init, backlight, noBacklight, clear, home, setCursor, print, write, display, noDisplay, cursor, blink, createChar`. Sans `lcd.backlight()` l'écran reste éteint (comme en vrai).
 - L'écran n'affiche que s'il est alimenté (≥ 4 V), relié à A4/A5 et si l'adresse correspond au programme.
 - Exemples : ex52 (16×2, compteur) et ex53 (16×4, voltmètre avec potentiomètre) ; 2 exemples de programmes Arduino ajoutés ; tests ajoutés.
+- Ajouts SAEvirtuSIM reportés : les anciens montages SAÉ avec l'écran « lcd » (16×2) s'ouvrent maintenant avec l'écran lcd2 (adresse 0x27) ; `LiquidCrystal` sans I2C est refusé avec un message ; `lcd.print` d'un booléen ; message `xc` du bornier SAÉ avec indicateur de changement `ch`, émis toutes les 50 ms ; montage de référence dans `montages/`.
 
 ## v3.14.0
 

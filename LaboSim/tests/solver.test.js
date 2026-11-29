@@ -341,6 +341,11 @@ L.reset(); { const g = L.add('gbf'), o = L.add('scope'); g.amp = 2; g.f = 1000; 
     yes('ex52 : rétroéclairage allumé', d.lbl === true); yes('ex52 : ligne 1', (d.ltx[0] || '').startsWith('Micronio One')); yes('ex52 : ligne 2 (compteur de secondes)', /^t = [12] s/.test(d.ltx[1] || ''));
     d.la = 63; run(0.3); yes('ex52 : mauvaise adresse I2C → écran vide', d.lcom === false && (d.ltx || []).length === 0); d.la = 39; run(0.3); yes('ex52 : bonne adresse → texte revient', d.lcom === true);
     const w = L.wires.findIndex(x => x.a === d.id + ':2' || x.b === d.id + ':2'); const sv = L.wires.splice(w, 1)[0]; L.liveDrop(); L.liveStart(); run(1); yes('ex52 : SDA débranché → rien', d.lcom === false); L.wires.push(sv); }
+  // montage SAÉ (ancien type « lcd » converti en lcd2)
+  { L.reset(); yes('montage SAÉ : chargé', L.loadMontage(fs.readFileSync(path.join(__dirname, '..', 'montages', 'montage_ESE_trempe_labosim_LCD.json'), 'utf8')) !== false);
+    const d = find('lcd2')[0]; yes('montage SAÉ : « lcd » devient lcd2 (adresse 0x27)', !!d && d.la === 39 && !find('lcd').length);
+    L.liveStart(); run(2); yes('montage SAÉ : écran relié et alimenté', d.lpw === true && d.lcom === true); yes('montage SAÉ : 2 lignes affichées', d.ltx.length === 2 && d.ltx[0].trim().length > 0 && d.ltx[1].trim().length > 0);
+    console.log('LCD SAÉ :', JSON.stringify(d.ltx)); }
   store['ex53'].onclick(); { const d = find('lcd4')[0], po = find('pot')[0]; L.liveStart(); run(2); yes('ex53 : 4 lignes affichées', d.ltx.length === 4 && d.ltx[0].startsWith('Voltmetre A0'));
     yes('ex53 : tension à mi-course ≈ 2.5 V', /U = 2\.[45]\d V/.test(d.ltx[2])); po.pos = 1; L.render(); run(1.5); yes('ex53 : potentiomètre au maxi → ≈ 5 V', /U = (4\.99|5\.00) V/.test(d.ltx[2]) && d.ltx[3].startsWith('################')); }
 

@@ -43,8 +43,11 @@ const BI={pinMode:{r:'v',n:[2,2]},digitalWrite:{r:'v',n:[2,2]},digitalRead:{r:'i
  round:{r:'i32',n:[1,1]},radians:{r:'f',n:[1,1]},degrees:{r:'f',n:[1,1]},fabs:{r:'f',n:[1,1],m:1,mn:'abs'}};
 const SM={print:1,println:1,begin:1,end:1,write:1,available:1,read:1,peek:1,parseInt:1,parseFloat:1,readString:1,readStringUntil:1,flush:1,setTimeout:1};
 function compile(src){
- const LCDS=new Set();let T,p=0;const E=(m,l)=>{throw{line:l||(T[Math.min(p,T.length-1)]||{}).line||1,msg:m}};
- try{T=lexRaw(src,1,{},true);
+ let T,p=0;const E=(m,l)=>{throw{line:l||(T[Math.min(p,T.length-1)]||{}).line||1,msg:m}};
+ const LCD={};
+ try{src=src.replace(/^[ \t]*LiquidCrystal[ \t]+([A-Za-z_]\w*)[ \t]*\(/gm,(m,n)=>{throw{line:src.slice(0,src.indexOf(m)).split('\n').length,msg:'écran LCD : utilise le module I2C — #include <LiquidCrystal_I2C.h> puis LiquidCrystal_I2C lcd(0x27, 16, 2);'}});
+  src=src.replace(/^[ \t]*LiquidCrystal_I2C[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)[ \t]*;/gm,(m,n,a,off)=>{const ln=src.slice(0,off).split('\n').length,q=a.split(',').map(x=>x.trim());if(q.length!==3||q.some(x=>x===''||isNaN(Number(x))))throw{line:ln,msg:'LiquidCrystal_I2C '+n+'(adresse, colonnes, lignes) : par exemple LiquidCrystal_I2C lcd(0x27, 16, 2);'};if(LCD[n])throw{line:ln,msg:'« '+n+' » est déjà déclaré'};LCD[n]={id:Object.keys(LCD).length,addr:Number(q[0]),cols:Number(q[1]),rows:Number(q[2])};return''});
+  T=lexRaw(src,1,{},true);
   const pk=(o=0)=>T[Math.min(p+o,T.length-1)],isO=(v,o=0)=>pk(o).k==='o'&&pk(o).v===v,isI=(v,o=0)=>pk(o).k==='i'&&pk(o).v===v,eat=v=>{if(isO(v)){p++;return true}return false},
    need=v=>{if(!eat(v)){const t=pk(),pv=T[p-1]||t;if(v===';')E('« ; » attendu à la fin de l’instruction'+(t.k==='e'?'':' (avant « '+t.v+' »)'),pv.line);E('« '+v+' » attendu'+(t.k==='e'?' (fin du programme)':' avant « '+t.v+' »'),t.line)}},
    ident=()=>{const t=pk();if(t.k!=='i')E('nom attendu'+(t.k==='e'?'':' avant « '+t.v+' »'));p++;return t.v};
@@ -79,7 +82,7 @@ function compile(src){
    if(t.k!=='i')E('expression attendue'+(t.k==='e'?' (fin du programme)':' avant « '+t.v+' »'),l);
    const n=t.v;p++;
    if(n==='Serial')return serial(l);
-   if(LCDS.has(n))return lcdm(l);
+   if(LCD[n]&&isO('.'))return lcdCall(LCD[n],l);
    if(tyStart(-1)&&TW.has(n)&&isO('(')){p--;const ty=parseType();const a=args();if(ty==='S'){if(!a.length)return{c:'""',t:'S'};if(a.length===2)return{c:`R.sb(${a[0].c},${a[1].c})`,t:'S'};return{c:sconv(a[0]),t:'S'}}return cast(ty,a[0]||E('conversion sans valeur',l))}
    if(n==='F'&&isO('(')){const a=args();return a[0]}
    const v=look(n);
@@ -107,12 +110,11 @@ function compile(src){
   function serial(l){need('.');const m=ident();if(!SM[m])E('Serial.'+m+' n’est pas géré',l);const a=args();
    if(m==='print'||m==='println'){const nl=m==='println'?1:0;if(!a.length)return{c:`R.sp('','S',0,${nl})`,t:'v'};return{c:`R.sp(${a[0].c},'${a[0].t}',${a[1]?a[1].c:'undefined'},${nl})`,t:'v'}}
    const r={begin:'v',end:'v',write:'v',available:'i16',read:'i16',peek:'i16',parseInt:'i32',parseFloat:'f',readString:'S',readStringUntil:'S',flush:'v',setTimeout:'v'}[m];return{c:`R.s_${m}(${a.map(x=>x.c).join(',')})`,t:r}}
-  function lcdm(l){need('.');const m=ident();const a=args();
-   const ok={init:[0,0],begin:[0,3],backlight:[0,0],noBacklight:[0,0],clear:[0,0],home:[0,0],setCursor:[2,2],print:[1,2],write:[1,1],display:[0,0],noDisplay:[0,0]}[m];
-   if(!ok)E('lcd.'+m+' n’est pas géré (init, backlight, clear, setCursor, print…)',l);chk('lcd.'+m,a,ok,l);
-   if(m==='print')return{c:`R.lcdP(${a[0].c},'${a[0].t}',${a[1]?a[1].c:'undefined'})`,t:'v'};
-   if(m==='write')return{c:`R.lcdP(${a[0].c},'i8')`,t:'v'};
-   return{c:`R.lcd_${m}(${a.map(x=>x.c).join(',')})`,t:'v'}}
+  function lcdCall(o,l){need('.');const m=ident(),a=args(),ok={init:[0,0],begin:[0,3],backlight:[0,0],noBacklight:[0,0],clear:[0,0],home:[0,0],setCursor:[2,2],print:[1,2],println:[1,2],write:[1,1],display:[0,0],noDisplay:[0,0],cursor:[0,0],noCursor:[0,0],blink:[0,0],noBlink:[0,0],createChar:[2,2],scrollDisplayLeft:[0,0],scrollDisplayRight:[0,0],clearLine:[1,1]};
+   if(!ok[m])E('lcd.'+m+' n’est pas géré dans LaboSim (gérés : init, backlight, noBacklight, clear, home, setCursor, print, write, display, noDisplay, cursor, blink, createChar)',l);if(a.length<ok[m][0]||a.length>ok[m][1])E('lcd.'+m+' : nombre d’arguments incorrect',l);
+   if(m==='print'||m==='println')return{c:`R.lcd(${o.id},'print',R.fmt(${a[0].c},'${a[0].t}',${a[1]?a[1].c:'undefined'}))`,t:'v'};
+   if(m==='write')return{c:`R.lcd(${o.id},'write',${a[0].c})`,t:'v'};
+   return{c:`R.lcd(${o.id},'${m}'${a.map(x=>','+x.c).join('')})`,t:'v'}}
   function member(o,l){const m=ident();
    if(o.t!=='S')E('« . » : seules les String et Serial ont des méthodes',l);const a=args();const c=o.c,ml=o.lv&&o.dm===0;
    const mut=(f,t)=>{if(!ml)E('« '+m+' » ne peut s’appliquer qu’à une variable String',l);return{c:`(${c}=${f})`,t:'v'}};
@@ -176,8 +178,6 @@ function compile(src){
   let G_='',INIT='',FN='';
   while(pk().k!=='e'){const l=pk().line;
    if(isO(';')){p++;continue}
-   if(isI('LiquidCrystal_I2C')){p++;const nm=ident();if(isO('('))args();need(';');LCDS.add(nm);continue}
-   if(isI('LiquidCrystal')){E('écran LCD : utilise le module I2C — #include <LiquidCrystal_I2C.h> puis LiquidCrystal_I2C lcd(0x27, 16, 2);',l)}
    if(!tyStart()){const t=pk();E(t.k==='i'?'instruction « '+t.v+' » en dehors d’une fonction (écris-la dans setup() ou loop())':'« '+t.v+' » inattendu en dehors d’une fonction',l)}
    const save=p,rt=parseType();
    if(pk().k==='i'&&isO('(',1)){const nm=ident();p++;if(look(nm))E('« '+nm+' » est déjà déclarée',l);const ps=[];if(isI('void')&&isO(')',1))p++;
@@ -186,6 +186,7 @@ function compile(src){
     const b=block();scopes.pop();FN+=`function* f_${nm}(${ps.map(q=>'u_'+q.n).join(',')}){${ps.filter(q=>!q.dm&&q.t!=='S').map(q=>`u_${q.n}=${W(q.t,'u_'+q.n)};`).join('')}${b.slice(1)}\n`;continue}
    p=save;const d=declLine(true);G_+=d.decl;INIT+=d.init}
   if(!F.setup)E('il manque la fonction void setup()',1);if(!F.loop)E('il manque la fonction void loop()',1);
+  INIT=Object.values(LCD).map(o=>`R.lcdDecl(${o.id},${o.addr},${o.cols},${o.rows});`).join('')+INIT;
   const code=`let _t=0;${G_}\n${FN}function* _init(){${INIT}}\nfunction* _main(){yield* _init();yield* f_setup();for(;;){yield* f_loop();R.t+=R.lc;if(R.t>R.hz)yield 0}}\nreturn _main();`;
   let make;try{make=new Function('R',code)}catch(e){E('erreur interne de compilation : '+e.message,1)}
   return{ok:true,make,js:code}
@@ -195,8 +196,7 @@ const PWMP=[3,5,6,9,10,11];
 function Engine(){const E=this;
  E.src='';E.prog=null;E.err=null;E.G=100;
  E.reset=function(){E.t=0;E.hz=0;E.simT=0;E.lc=3;E.mode=Array(20).fill(0);E.out=Array(20).fill(0);E.pwm=Array(20).fill(null);E.lvl=Array(20).fill(0);E.log=Array.from({length:20},()=>[]);E.pv=new Float64Array(20);E.pvp=new Float64Array(20);E.skip=Array(20).fill(false);
-  E.lcd={r:[' '.repeat(16),' '.repeat(16)],x:0,y:0,bl:0,on:0,disp:1};
-  E.ser='';E.serN=0;E.rx=[];E.baud=9600;E.txFree=0;E.seed=1;E.done=false;E.rt=null;E.gen=null;E.chg=true;E.started=false;E.fault='';E.base=0;E.fresh=null;E.fed=false;E.dirty=false;
+  E.ser='';E.serN=0;E.rx=[];E.baud=9600;E.txFree=0;E.seed=1;E.done=false;E.rt=null;E.gen=null;E.chg=true;E.started=false;E.fault='';E.base=0;E.fresh=null;E.fed=false;E.dirty=false;E.lcds={};
   if(E.prog){try{E.gen=E.prog(E)}catch(x){E.fail(x)}}};
  E.load=function(src){const r=compile(src);E.src=src;if(!r.ok){E.err=r;E.prog=null;return r}E.err=null;E.prog=r.make;E.reset();return r};
  E.fail=function(x){E.done=true;E.fault=String(x&&x.message||x);E.emit('\n[Erreur d’exécution : '+E.fault+']\n')};
@@ -238,14 +238,14 @@ function Engine(){const E=this;
  E.ch=(s,i)=>i>=0&&i<s.length?s.charCodeAt(i):0;E.sub=(s,a,b)=>b===undefined?s.slice(Math.max(0,a)):s.slice(Math.max(0,a),b);E.rem=(s,a,n)=>n===undefined?s.slice(0,a):s.slice(0,a)+s.slice(a+n);
  E.toInt=s=>{const m=String(s).trim().match(/^[+-]?\d+/);return m?parseInt(m[0],10)|0:0};E.toFloat=s=>{const m=String(s).trim().match(/^[+-]?(\d+\.?\d*|\.\d+)/);return m?parseFloat(m[0]):0};
  E.emit=function(s){if(!s)return;E.ser+=s;E.serN+=s.length;if(E.ser.length>30000)E.ser=E.ser.slice(-20000);const ct=1e7/E.baud;E.txFree=Math.max(E.txFree,E.t)+s.length*ct;const mx=64*ct;if(E.txFree-E.t>mx)E.t=E.txFree-mx};
- /* écran LCD 16×2 (module I2C, SDA = A4, SCL = A5) */
- const LP=(s)=>{const L=E.lcd;for(const ch of String(s)){if(L.x<16&&L.y<2){const r=L.r[L.y];L.r[L.y]=r.slice(0,L.x)+ch+r.slice(L.x+1)}L.x++}E.t+=60*String(s).length;E.chg=true;E.lcdV=(E.lcdV||0)+1};
- E.lcd_init=()=>{E.lcd.on=1;E.lcd.x=E.lcd.y=0;E.lcd.r=[' '.repeat(16),' '.repeat(16)];E.t+=2000;E.lcdV=(E.lcdV||0)+1};E.lcd_begin=E.lcd_init;
- E.lcd_backlight=()=>{E.lcd.bl=1;E.lcdV=(E.lcdV||0)+1};E.lcd_noBacklight=()=>{E.lcd.bl=0;E.lcdV=(E.lcdV||0)+1};
- E.lcd_display=()=>{E.lcd.disp=1};E.lcd_noDisplay=()=>{E.lcd.disp=0};
- E.lcd_clear=()=>{E.lcd.r=[' '.repeat(16),' '.repeat(16)];E.lcd.x=E.lcd.y=0;E.t+=1600;E.lcdV=(E.lcdV||0)+1};E.lcd_home=()=>{E.lcd.x=E.lcd.y=0;E.t+=1600};
- E.lcd_setCursor=(c,r)=>{E.lcd.x=Math.max(0,Math.trunc(+c));E.lcd.y=Math.max(0,Math.trunc(+r));E.t+=60};
- E.lcdP=(x,t,a)=>{let s;if(t==='f')s=E.fs(x,a===undefined?2:a);else if(t==='S')s=x;else if(t==='i8'&&a===undefined)s=String.fromCharCode(x&255);else if(t==='b')s=x?'1':'0';else s=String(x);LP(s)};
+ E.fmt=(x,t,a)=>{let s;if(t==='f')s=E.fs(x,a===undefined?2:a);else if(t==='S')s=x;else if(t==='b')s=x?'1':'0';else if(t==='i8'&&a===undefined)s=String.fromCharCode(x&255);else if(a===16||a===2||a===8)s=E.sb(t==='i16'?x&65535:x,a);else s=String(x);return s};
+ E.lcdDecl=(id,addr,cols,rows)=>{E.lcds[id]={addr,cols,rows,L:Array.from({length:rows},()=>Array(cols).fill(32)),x:0,y:0,bl:false,ini:false,on:true,cur:false,blk:false,cc:{},ver:0}};
+ E.lcd=(id,op,a,b)=>{const d=E.lcds[id];if(!d)return;E.dirty=true;const put=ch=>{if(d.y<d.rows&&d.x<d.cols)d.L[d.y][d.x]=ch;d.x++};d.ver++;
+  switch(op){case'init':case'begin':d.ini=true;d.L.forEach(r=>r.fill(32));d.x=d.y=0;E.t+=2000;break;case'backlight':d.bl=true;E.t+=150;break;case'noBacklight':d.bl=false;E.t+=150;break;
+   case'clear':d.L.forEach(r=>r.fill(32));d.x=d.y=0;E.t+=1600;break;case'home':d.x=d.y=0;E.t+=1600;break;case'setCursor':d.x=Math.trunc(a);d.y=Math.trunc(b);E.t+=150;break;
+   case'print':{const s=String(a);for(const ch of s)put(ch.charCodeAt(0)&255);E.t+=s.length*160;break}case'write':put(Math.trunc(a)&255);E.t+=160;break;
+   case'display':d.on=true;E.t+=150;break;case'noDisplay':d.on=false;E.t+=150;break;case'cursor':d.cur=true;break;case'noCursor':d.cur=false;break;case'blink':d.blk=true;break;case'noBlink':d.blk=false;break;
+   case'createChar':d.cc[Math.trunc(a)&7]=Array.isArray(b)?b.slice(0,8).map(v=>v&31):null;E.t+=300;break;case'clearLine':d.L[Math.trunc(a)]&&d.L[Math.trunc(a)].fill(32);break;default:break}};
  E.sp=(x,t,a,nl)=>{let s;if(t==='f')s=E.fs(x,a===undefined?2:a);else if(t==='S')s=x;else if(t==='i8'&&a===undefined)s=String.fromCharCode(x&255);else if(a===16||a===2||a===8)s=E.sb(t==='i16'?x&65535:x,a);else s=String(x);E.emit(nl?s+'\r\n':s)};
  E.s_begin=b=>{E.baud=+b||9600};E.s_end=()=>{};E.s_flush=()=>{};E.s_setTimeout=()=>{};E.s_write=x=>{E.emit(typeof x==='string'?x:String.fromCharCode(x&255))};
  E.s_available=()=>E.rx.length;E.s_read=()=>E.rx.length?E.rx.shift():-1;E.s_peek=()=>E.rx.length?E.rx[0]:-1;
@@ -415,6 +415,58 @@ void loop() {
   Serial.print("   sans : ");
   Serial.println(sans ? "détecté" : "rien");
   delay(400);
+}
+`},
+{n:'Écran LCD I2C 16×2 – texte et compteur (SDA = A4, SCL = A5)',code:`// Écran LCD 16×2 avec module I2C : 4 fils seulement (GND, VCC, SDA, SCL)
+// SDA → A4   SCL → A5   VCC → 5 V   GND → GND
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);   // adresse I2C, colonnes, lignes
+
+void setup() {
+  lcd.init();            // initialise l’écran
+  lcd.backlight();       // allume le rétroéclairage
+  lcd.setCursor(0, 0);   // colonne 0, ligne 0
+  lcd.print("Micronio One");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);   // deuxième ligne
+  lcd.print("t = ");
+  lcd.print(millis() / 1000);
+  lcd.print(" s   ");
+  delay(200);
+}
+`},
+{n:'Écran LCD I2C 16×4 – voltmètre (potentiomètre sur A0)',code:`// Écran LCD 16×4 (I2C) : tension lue sur A0 (potentiomètre 5 V – A0 – GND)
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 4);
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Voltmetre A0");
+}
+
+void loop() {
+  int brut = analogRead(A0);          // 0 à 1023
+  float u = brut * 5.0 / 1023.0;      // en volts
+  lcd.setCursor(0, 1);
+  lcd.print("CAN : ");
+  lcd.print(brut);
+  lcd.print("    ");
+  lcd.setCursor(0, 2);
+  lcd.print("U = ");
+  lcd.print(u, 2);
+  lcd.print(" V   ");
+  lcd.setCursor(0, 3);
+  int n = (brut + 32) / 64;             // barre de 0 à 16 carres
+  for (int i = 0; i < 16; i++) lcd.print(i < n ? "#" : " ");
+  delay(150);
 }
 `}];
 G.LaboArduino={compile,Engine,EXAMPLES,PWMP};

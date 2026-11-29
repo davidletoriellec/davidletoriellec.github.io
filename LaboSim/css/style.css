@@ -43,7 +43,9 @@ main{position:relative}#zc{position:absolute;top:8px;right:10px;display:flex;gap
 #acode{flex:1;min-height:150px;resize:none;font:13px/1.4 ui-monospace,Consolas,Menlo,monospace;tab-size:2;white-space:pre;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 #aerr{color:var(--bad);font-size:13px;font-weight:600;min-height:1.2em}
 #aser{height:28%;min-height:90px;margin:0;overflow:auto;background:#10151d;color:#9be99b;font:12px/1.35 ui-monospace,Consolas,Menlo,monospace;padding:6px 8px;border-radius:6px;white-space:pre-wrap;word-break:break-all}
+#adock{position:relative;max-width:85vw}#adw{position:absolute;left:-4px;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:5}#adw:hover,#adw.on{background:rgba(25,118,210,.35)}#ahh{height:9px;margin:-3px 0;cursor:ns-resize;flex:none;position:relative;z-index:3}#ahh::after{content:'';position:absolute;left:35%;right:35%;top:3px;height:3px;border-radius:2px;background:var(--line)}#ahh:hover::after,#ahh.on::after{background:#1976d2}#aser{flex:none}
 @media(max-width:820px){#adock.open{position:fixed;inset:0;z-index:26;width:auto}}
+@media(max-width:820px){#adw,#ahh{display:none}}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips button{padding:3px 8px}
 #side h3[data-gh]{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}#side h3[data-gh]::before{content:'▾';font-size:11px;transition:transform .15s}#side h3[data-gh].fold::before{transform:rotate(-90deg)}#menu .grp[hidden],#exs[hidden]{display:none}
 
