@@ -1,5 +1,12 @@
+## v3.15.0
+- Écrans LCD **16×2** et **16×4** en version **I2C (4 fils : GND, VCC, SDA, SCL)**, dans « Capteurs » (à côté du module 4 relais). SDA se câble sur A4, SCL sur A5 du Micronio One ; adresse I2C réglable (0x27 / 0x3F).
+- Le programme de la carte comprend `LiquidCrystal_I2C lcd(0x27, 16, 2);` et `init, backlight, noBacklight, clear, home, setCursor, print, write, display, noDisplay, cursor, blink, createChar`. Sans `lcd.backlight()` l'écran reste éteint (comme en vrai).
+- L'écran n'affiche que s'il est alimenté (≥ 4 V), relié à A4/A5 et si l'adresse correspond au programme.
+- Exemples : ex52 (16×2, compteur) et ex53 (16×4, voltmètre avec potentiomètre) ; 2 exemples de programmes Arduino ajoutés ; tests ajoutés.
+
 ## v3.14.0
 
+- **Module 4 relais 5 V** (actif à l'état bas, pour le Micronio One) et **bornier SAÉ** (chaîne de trempe) : intégrés à partir du fichier d'un autre projet.
 - **Variateurs de vitesse** (menu Moteurs) : mono → tri (entrée 230 V) et tri → tri (entrée 400 V), sans marque. Sortie triphasée à fréquence réglable (consigne 1–200 Hz) avec loi **V/f constante** (tension plafonnée à la tension nominale au-dessus de la fréquence de base), bouton RUN/STOP, afficheur de fréquence, tension et courant de sortie, puissance d'entrée (rendement réglable) ; l'alimentation se coupe si la tension d'entrée est hors plage. Le moteur asynchrone suit la fréquence (vitesse ≈ 30·f tr/min).
 - **Bornier de commande** : LI1 (marche avant), LI2 (marche arrière), +24 V et +10 V internes, AI1 (0–10 V = 0 à fréquence max), COM. Réglages « Commande » (panneau ou bornier) et « Consigne » (panneau ou AI1). Le sens de rotation s'inverse (séquence des phases) ; le moteur et le tachymètre l'indiquent.
 - Le potentiomètre n'impose plus la simulation temporelle (il est calculé comme une résistance en régime permanent).

@@ -4,7 +4,7 @@ global.LaboArduino = require('../js/arduino.js');
 const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8').replace(/example\(\);\s*$/, '');
 const el = () => ({ style: {}, dataset: {}, classList: { toggle() {}, remove() {}, add() {} }, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, set innerHTML(v) { this._h = v }, get innerHTML() { return this._h }, set textContent(v) {}, value: '', onclick: null, createSVGPoint: () => ({}), setAttribute() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 600 }), clientWidth: 900, clientHeight: 600 });
 const store = {};
-global.document = { getElementById: id => store[id] || (store[id] = el()), querySelectorAll: () => [] };
+global.document = { getElementById: id => store[id] || (store[id] = el()), querySelectorAll: () => [], addEventListener: () => {} };
 global.window = { addEventListener() {} };
 const L = new Function(code + `;return{magnet,cbaMap,ladToText,ladNew,plcScan,plcMap,plcCompile,enTick,fieldParse,UNITS,thermAdvance,thOf,TH,ohmR,setOhm,motPreset,BBLIB(){return BBLIB},bbLibAdd,bbLibPlace,bbLibMerge,bbLibArr,wR,wOver,wAdm,noteSvg,noteRuns,setNotes(v){notes=v},motorTick,HMAX,decSet,decVal,undo,redo,copySel,pasteSel,setSel(v){sel=v},meterHits,setSmooth(v){smoothOn=v},needle,fuseBlown,T,reading,traces,add,wire,connect,render,mkWave,bz,tp,wsamples,buildPdf,pdfWrap,serializeMontage,loadMontage,buildMenu,setFilter(v){tagFilter=v},get TAGS(){return TAGS},get tranMode(){return tranMode},startCapture,capPick,get capt(){return capt},trFreq,bbEnc,bbDec,bbHash,bbParse,BBT,pv,get view(){return view},fitView,zoomAt,contentBounds,menuHtml(){return menuEl.innerHTML},reset(){comps=[];wires=[];notes=[];uid=1;sel=selW=selN=pend=null},get err(){return err},get wires(){return wires},get comps(){return comps},get solve(){return solve},geo,BX0,BP,BROW,BC,nearHole,snapPlug,plugSet(){return plugSet},DK,LC,gbfHarm,gbfWave,bridges,mergeTags,tagSlug,ldrR,liveStart,liveStop,liveAdvance,liveDrop,liveSync,liveResetAll,get live(){return live},engOf,UNO,tranModel,dockUpload,exUno}`)();
 
@@ -336,6 +336,14 @@ L.reset(); { const g = L.add('gbf'), o = L.add('scope'); g.amp = 2; g.f = 1000; 
     near('analogRead (100 lx)', +last().split(':')[1], expect(100), 0.01); yes('LED éteinte de jour', led.I < 1e-4); ldr.lux = 1; L.render(); run(0.6);
     near('analogRead (1 lx)', +last().split(':')[1], expect(1), 0.01); yes('LED allumée de nuit', led.I > 0.01); }
   // Radar HC-SR04 : pulseIn
+  // Écrans LCD I2C
+  store['ex52'].onclick(); { const d = find('lcd2')[0]; L.liveStart(); run(2.5); yes('ex52 : écran alimenté et relié à A4/A5', d.lpw === true && d.lcom === true);
+    yes('ex52 : rétroéclairage allumé', d.lbl === true); yes('ex52 : ligne 1', (d.ltx[0] || '').startsWith('Micronio One')); yes('ex52 : ligne 2 (compteur de secondes)', /^t = [12] s/.test(d.ltx[1] || ''));
+    d.la = 63; run(0.3); yes('ex52 : mauvaise adresse I2C → écran vide', d.lcom === false && (d.ltx || []).length === 0); d.la = 39; run(0.3); yes('ex52 : bonne adresse → texte revient', d.lcom === true);
+    const w = L.wires.findIndex(x => x.a === d.id + ':2' || x.b === d.id + ':2'); const sv = L.wires.splice(w, 1)[0]; L.liveDrop(); L.liveStart(); run(1); yes('ex52 : SDA débranché → rien', d.lcom === false); L.wires.push(sv); }
+  store['ex53'].onclick(); { const d = find('lcd4')[0], po = find('pot')[0]; L.liveStart(); run(2); yes('ex53 : 4 lignes affichées', d.ltx.length === 4 && d.ltx[0].startsWith('Voltmetre A0'));
+    yes('ex53 : tension à mi-course ≈ 2.5 V', /U = 2\.[45]\d V/.test(d.ltx[2])); po.pos = 1; L.render(); run(1.5); yes('ex53 : potentiomètre au maxi → ≈ 5 V', /U = (4\.99|5\.00) V/.test(d.ltx[2]) && d.ltx[3].startsWith('################')); }
+
   store['ex20'].onclick(); { run(1); const h = find('hcsr')[0]; near('pulseIn → distance 100 cm', +last().match(/[\d.]+/)[0], 100, 0.01); h.dist = 15; L.render(); run(1);
     near('pulseIn → distance 15 cm', +last().match(/[\d.]+/)[0], 15, 0.02); yes('alerte < 20 cm', find('dled')[0].I > 0.01); h.dist = 300; L.render(); run(1); near('pulseIn → distance 300 cm', +last().match(/[\d.]+/)[0], 300, 0.01); }
   // PWM + potentiomètre + oscilloscope

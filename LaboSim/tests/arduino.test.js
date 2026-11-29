@@ -44,4 +44,17 @@ yes('mauvais nombre d’arguments', /2 argument/.test(msg('void setup(){ digital
 yes('accolade oubliée', /^\d+:/.test(msg('void setup(){ if(1){ }\nvoid loop(){}')));
 yes('pointeurs refusés', /pointeurs/.test(msg('void setup(){ int *p; }void loop(){}')));
 A.EXAMPLES.forEach(x => yes('exemple compilable : ' + x.n, A.compile(x.code).ok));
+// écran LCD I2C
+{ const prog = '#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nint n = 0;\nvoid setup(){ lcd.init(); lcd.backlight(); lcd.setCursor(0,0); lcd.print("Bonjour"); }\nvoid loop(){ lcd.setCursor(0,1); lcd.print("n = "); lcd.print(n); lcd.print(" "); n++; delay(100); }';
+  const { e, r } = run(prog, 1.05, 0.001); yes('LCD : programme compilé', r.ok);
+  const d = e.lcds[0], row = k => String.fromCharCode(...d.L[k]);
+  yes('LCD : déclaration (adresse, 16×2)', d.addr === 0x27 && d.cols === 16 && d.rows === 2);
+  yes('LCD : texte ligne 1', row(0).startsWith('Bonjour'));
+  yes('LCD : compteur ligne 2', /^n = \d+ +$/.test(row(1)) && Number(row(1).slice(4)) >= 8);
+  yes('LCD : rétroéclairage et init', d.bl === true && d.ini === true); }
+{ const { r } = run('LiquidCrystal_I2C lcd(0x27, 16);\nvoid setup(){} void loop(){}', .1, .01); yes('LCD : déclaration incomplète refusée', !r.ok && /adresse, colonnes, lignes/.test(r.msg || '')); }
+{ const { e, r } = run('LiquidCrystal_I2C ecran(0x3F, 16, 4);\nvoid setup(){ ecran.init(); ecran.setCursor(3,2); ecran.print(3.14159, 3); ecran.setCursor(0,3); ecran.print(255, HEX); ecran.write(65); ecran.clear(); ecran.print("x"); } void loop(){ delay(100); }', .5, .001); const d = e.lcds[0];
+  yes('LCD 16×4 : adresse 0x3F, écriture puis clear', r.ok && d.addr === 0x3F && d.rows === 4 && d.L[0][0] === 120 && d.L[2][3] === 32); }
+{ const { r } = run('LiquidCrystal_I2C lcd(0x27,16,2);\nvoid setup(){ lcd.foo(); } void loop(){}', .1, .01); yes('LCD : méthode inconnue signalée', !r.ok && /lcd\.foo/.test(r.msg || '')); }
+
 console.log(fail ? `\n${fail} test(s) en échec` : '\nTous les tests Arduino passent'); process.exit(fail ? 1 : 0);
