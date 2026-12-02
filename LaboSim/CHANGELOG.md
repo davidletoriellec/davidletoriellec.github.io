@@ -1,3 +1,20 @@
+## v3.16.0
+- Correctif : la liste « Alimentation » de l’automate (24 V continu / 24 V alternatif / 230 V) n’enregistrait pas le bon choix.
+- Nouvelle catégorie « Autres » (Sapin de Noël) ; « Charges » : guirlande de Noël 12 V avec COM + 4 entrées (un circuit de LED par entrée, 12 V DC, 0,05 A chacun), clignotement automatique optionnel, s’enroule autour du sapin quand son boîtier est posé dessous ; exemples ex59 (API + guirlande sur le sapin) et ex60 (Arduino + platine 4 relais + guirlande + sapin).
+- Ladder : nouvelle bobine CTUD (compteur / décompteur : monte = échelon, descend, raz, valeur).
+- Automate : signes + et − de l’alimentation masqués en alternatif.
+- Automate : l’en-tête affiche la tension et le type choisis (ex. 24 V DC) ; alerte ⚠ rouge si la tension ou le type appliqués ne correspondent pas au réglage.
+- Capteur « Sonde de température » (NTC 10 kΩ, Pt100, sortie Arduino TMP36, sortie API 0–10 V) ; exemples ex56 (pont NTC), ex57 (Arduino thermomètre), ex58 (API + ventilateur).
+- Automate : voyants ALIM / RUN / DÉFAUT regroupés à gauche au milieu (plus de chevauchement avec les voyants d’entrée).
+- Thème clair / sombre / auto (bouton 🌓) ; halo coloré sur les poussoirs verrouillés.
+- Boutons poussoirs : double-clic = bouton verrouillé enfoncé (un clic le relâche) ; nouveaux poussoirs industriels vert (NO) et rouge (NF) dans « Commandes » ; Suppr/Retour arrière dans l'éditeur ladder n'effacent plus l'appareil sélectionné.
+- Exemple ex55 « API : banc d'essai ladder (cours) » : 4 boutons (I1–I4), 2 commutateurs (I5–I6) et 4 lampes (Q1–Q4) pré-câblés, éditeur ladder vide, utilisé par le cours PDF « Apprendre le ladder avec LaboSim » (13 exercices corrigés, vérifiés dans le simulateur).
+- Correctif : dans une page intégrée (artefact, iframe), le navigateur bloque `confirm()` ; choisir « Ladder » dans la liste ne faisait rien quand l'automate avait déjà un programme texte. La confirmation est maintenant une boîte intégrée à la page (aussi pour le remplacement du code Arduino par un exemple).
+- **Éditeur ladder plus intuitif** : palette d'outils (contact NO, NC, front montant, front descendant, comparaison, horloge, gomme) ; un clic dans une case vide pose l'outil choisi, clic droit ou gomme pour effacer, double-clic pour poser un contact ; boutons plutôt que listes pour le type de contact et de sortie ; variables regroupées (entrées, sorties, mémoires, temporisations, compteurs, analogiques) ; raccourcis clavier (flèches, N / C / R / F / K / H, Suppr, Entrée, Échap) ; bouton « dupliquer l'échelon » ; la position de défilement est conservée.
+- **Nouveaux blocs** (ladder et texte) : compteur `CTU(comptage, raz, valeur)` (variables C1…C8, valeur comptée affichée sur la sortie) et `CTUD` (compteur/décompteur) ; horloge hebdomadaire `CLOCK(jours, début, fin)` (jours cochables L M M J V S D et heures, plage à cheval sur minuit acceptée) ; clignotant `BLINK(x, allumé, éteint)` ; impulsion `PULSE(x, s)`.
+- **Horloge de l'automate** : jour et heure réglables dans le panneau de l'automate, vitesse ×1 à ×3600, ou heure du PC.
+- Exemple ex54 : compteur et horloge en ladder.
+
 ## v3.15.0
 - **Poignées de redimensionnement** : le volet de code (Micronio One) s'élargit en tirant son bord gauche, et on règle la hauteur code / moniteur série avec la barre entre les deux (double-clic = valeurs par défaut, réglages mémorisés). La fenêtre de l'éditeur ladder se redimensionne par son coin bas-droit, et la zone du programme texte généré par son bord bas.
 - Écrans LCD **16×2** et **16×4** en version **I2C (4 fils : GND, VCC, SDA, SCL)**, dans « Capteurs » (à côté du module 4 relais). SDA se câble sur A4, SCL sur A5 du Micronio One ; adresse I2C réglable (0x27 / 0x3F).

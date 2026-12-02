@@ -468,6 +468,53 @@ void loop() {
   for (int i = 0; i < 16; i++) lcd.print(i < n ? "#" : " ");
   delay(150);
 }
+`},{n:'Thermomètre – sonde TMP36 sur A0 (série + LED)',code:`// Sonde de température 3 fils (10 mV/°C + 500 mV) : V+ sur 5 V, OUT sur A0, GND sur GND
+const int sonde = A0;
+const int led = 8;
+const float seuil = 30.0;   // °C
+
+void setup() {
+  pinMode(led, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int brut = analogRead(sonde);
+  float tension = brut * 5.0 / 1023.0;
+  float temp = (tension - 0.5) * 100.0;
+  Serial.print("Temperature : ");
+  Serial.print(temp);
+  Serial.println(" C");
+  if (temp > seuil) {
+    digitalWrite(led, HIGH);   // trop chaud
+  } else {
+    digitalWrite(led, LOW);
+  }
+  delay(500);
+}
+`},{n:'Sapin de Noël – guirlande 4 circuits (platine 4 relais)',code:`// Platine 4 relais (actifs à l'état bas) sur D2..D5 : chaque relais commute 12 V vers un circuit de la guirlande
+const int relais[4] = {2, 3, 4, 5};
+
+void setup() {
+  for (int i = 0; i < 4; i++) {
+    pinMode(relais[i], OUTPUT);
+    digitalWrite(relais[i], HIGH);   // HIGH = relais repos (circuit éteint)
+  }
+}
+
+void loop() {
+  // chenillard : un circuit après l'autre
+  for (int i = 0; i < 4; i++) {
+    digitalWrite(relais[i], LOW);    // LOW = relais collé (circuit allumé)
+    delay(300);
+    digitalWrite(relais[i], HIGH);
+  }
+  // tous allumés puis éteints
+  for (int i = 0; i < 4; i++) digitalWrite(relais[i], LOW);
+  delay(600);
+  for (int i = 0; i < 4; i++) digitalWrite(relais[i], HIGH);
+  delay(300);
+}
 `}];
 G.LaboArduino={compile,Engine,EXAMPLES,PWMP};
 if(typeof module!=='undefined'&&module.exports)module.exports=G.LaboArduino;

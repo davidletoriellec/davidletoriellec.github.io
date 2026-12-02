@@ -71,3 +71,18 @@ main{position:relative}#zc{position:absolute;top:8px;right:10px;display:flex;gap
 #ntb small{display:block;font-size:8px;line-height:8px}#ntb .vl{position:relative;display:inline-block;margin-top:5px}#ntb .vl::before{content:'→';position:absolute;top:-10px;left:1px;font-size:11px;font-style:normal}
 #ntb select{font:inherit;font-size:12px;padding:3px 4px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .wr{display:contents}
+
+
+/* Déco de Noël : à supprimer en janvier */
+header{position:relative}
+header::after{
+  content:"";position:absolute;left:0;right:0;bottom:-3px;height:8px;pointer-events:none;
+  background:
+    radial-gradient(circle,#e53935 0 3px,transparent 3.5px) 0 0/48px 8px,
+    radial-gradient(circle,#43a047 0 3px,transparent 3.5px) 12px 0/48px 8px,
+    radial-gradient(circle,#fdd835 0 3px,transparent 3.5px) 24px 0/48px 8px,
+    radial-gradient(circle,#1e88e5 0 3px,transparent 3.5px) 36px 0/48px 8px;
+  animation:noel 1.4s ease-in-out infinite;
+}
+@keyframes noel{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){header::after{animation:none}}
